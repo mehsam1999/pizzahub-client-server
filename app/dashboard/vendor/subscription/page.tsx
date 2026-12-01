@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useEffect, useRef, useState } from "react"
@@ -20,6 +19,8 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { toast } from "@/components/ui/toast"
 
+import { getSubscriptionStatus } from "@/lib/actions/payments"
+
 const SubscriptionPage = () => {
   const searchParams = useSearchParams()
 
@@ -38,15 +39,7 @@ const SubscriptionPage = () => {
   useEffect(() => {
     const checkSubscription = async () => {
       try {
-        const res = await fetch("/api/subscription/status", {
-          cache: "no-store",
-        })
-
-        if (!res.ok) {
-          throw new Error("Failed to check subscription")
-        }
-
-        const data = await res.json()
+        const data = await getSubscriptionStatus()
 
         if (data.premium === true) {
           setIsPremium(true)
@@ -68,8 +61,7 @@ const SubscriptionPage = () => {
 
         toast.add({
           title: "Subscription Check Failed",
-          description:
-            "Unable to verify your subscription. Please try again.",
+          description: "Unable to verify your subscription. Please try again.",
           type: "error",
         })
       } finally {
@@ -100,10 +92,7 @@ const SubscriptionPage = () => {
 
       const data = await res.json()
 
-      if (
-        res.status === 409 &&
-        data.code === "ALREADY_PREMIUM"
-      ) {
+      if (res.status === 409 && data.code === "ALREADY_PREMIUM") {
         setIsPremium(true)
         return
       }
@@ -140,8 +129,7 @@ const SubscriptionPage = () => {
     if (canceled === "true") {
       toast.add({
         title: "Payment canceled",
-        description:
-          "Your checkout was canceled. You can try again anytime.",
+        description: "Your checkout was canceled. You can try again anytime.",
         type: "error",
       })
     }
@@ -203,8 +191,7 @@ const SubscriptionPage = () => {
     {
       icon: Store,
       title: "Artisan Gold Marketplace Badge",
-      description:
-        "Boosts conversion with verified craft authenticity signals",
+      description: "Boosts conversion with verified craft authenticity signals",
     },
     {
       icon: Search,
@@ -422,11 +409,7 @@ const SubscriptionPage = () => {
               <Button
                 type="button"
                 onClick={handleUpgrade}
-                disabled={
-                  isPremium ||
-                  checkingSubscription ||
-                  upgrading
-                }
+                disabled={isPremium || checkingSubscription || upgrading}
                 className="h-11 w-full rounded-lg bg-[#ffcf3f] text-[11px] font-bold text-[#421d0d] shadow-sm hover:bg-[#f5bd25] disabled:cursor-not-allowed disabled:opacity-70"
               >
                 {checkingSubscription ? (

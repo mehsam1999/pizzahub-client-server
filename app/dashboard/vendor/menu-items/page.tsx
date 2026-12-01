@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react"
 import { Eye, Pencil, Plus, Search, Utensils } from "lucide-react"
 
 import { useSession } from "@/lib/auth-client"
-import { getVendorMenuCount, getMenus } from "@/lib/api/getMenus"
+import { getVendorMenuCount, getMyMenus } from "@/lib/api/getMenus"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -53,7 +53,7 @@ export default function MyMenuItemsPage() {
   useEffect(() => {
     if (!user?.id) return
 
-    getMenus().then((data) => {
+    getMyMenus().then((data) => {
       setMenus(
         data.filter(
           (item) => String(item.vendorId) === String(user.id)

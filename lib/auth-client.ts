@@ -1,5 +1,5 @@
 import { createAuthClient } from "better-auth/react"
-import { inferAdditionalFields, adminClient } from "better-auth/client/plugins"
+import { inferAdditionalFields, adminClient, jwtClient } from "better-auth/client/plugins"
 
 import type { auth } from "@/lib/auth"
 
@@ -19,6 +19,7 @@ export const authClient = createAuthClient({
         vendor: vendorRole,
       },
     }),
+    jwtClient(),
   ],
 })
 

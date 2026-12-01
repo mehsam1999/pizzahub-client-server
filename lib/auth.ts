@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth"
 import { MongoClient } from "mongodb"
 import { mongodbAdapter } from "@better-auth/mongo-adapter"
-import { admin } from "better-auth/plugins"
+import { admin, jwt } from "better-auth/plugins"
 
 import { ac, adminRole, customerRole, vendorRole } from "@/lib/auth-permissions"
 
@@ -69,7 +69,15 @@ export const auth = betterAuth({
       defaultRole: "customer",
       adminRoles: ["admin"],
     }),
+    jwt(),
   ],
+  session: {
+    cookieCache: {
+      enabled: true,
+      strategy: "jwt",
+      maxAge: 7 * 24 * 60 * 60, //7days
+    },
+  },
 
   databaseHooks: {
     user: {

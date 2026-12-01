@@ -35,6 +35,19 @@ export type Order = OrderForm & {
   _id: string
 }
 
+// Get JWT Token
+const getAuthToken = async () => {
+  const jwtToken = await auth.api.getToken({
+    headers: await headers(),
+  })
+
+  if (!jwtToken?.token) {
+    throw new Error("Unauthorized: JWT token not found")
+  }
+
+  return jwtToken.token
+}
+
 // Customer places an order
 export const proccedItemOrder = async (data: OrderForm) => {
   const session = await auth.api.getSession({
@@ -49,10 +62,13 @@ export const proccedItemOrder = async (data: OrderForm) => {
     throw new Error("You can only place orders for your own account.")
   }
 
+  const token = await getAuthToken()
+
   const res = await fetch(`${BASE_URL}/orders`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify(data),
   })
@@ -70,13 +86,30 @@ export const proccedItemOrder = async (data: OrderForm) => {
 export const getCustomerOrders = async (
   userId: string
 ): Promise<Order[]> => {
-  const res = await fetch(
-    `${BASE_URL}/orders?userId=${encodeURIComponent(userId)}`,
-    { cache: "no-store" }
-  )
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  })
+
+  if (!session?.user || session.user.role !== "customer") {
+    throw new Error("Only customers can view their orders.")
+  }
+
+  if (userId !== session.user.id) {
+    throw new Error("You can only view your own orders.")
+  }
+
+  const token = await getAuthToken()
+
+  const res = await fetch(`${BASE_URL}/orders`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    cache: "no-store",
+  })
 
   if (!res.ok) {
-    throw new Error("Failed to fetch customer orders")
+    const result = await res.json()
+    throw new Error(result.message || "Failed to fetch customer orders")
   }
 
   return res.json()
@@ -87,12 +120,25 @@ export const cancelCustomerOrder = async (
   orderId: string,
   userId: string
 ) => {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  })
+
+  if (!session?.user || session.user.role !== "customer") {
+    throw new Error("Only customers can cancel orders.")
+  }
+
+  if (userId !== session.user.id) {
+    throw new Error("You can only cancel your own orders.")
+  }
+
+  const token = await getAuthToken()
+
   const res = await fetch(`${BASE_URL}/orders/${orderId}/cancel`, {
     method: "PATCH",
     headers: {
-      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify({ userId }),
   })
 
   const result = await res.json()
@@ -114,9 +160,16 @@ export const getVendorOrders = async (): Promise<Order[]> => {
     throw new Error("Only vendors can view customer orders")
   }
 
+  const token = await getAuthToken()
+
   const res = await fetch(
     `${BASE_URL}/orders/vendor/${encodeURIComponent(session.user.id)}`,
-    { cache: "no-store" }
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      cache: "no-store",
+    }
   )
 
   const result = await res.json()
@@ -141,15 +194,17 @@ export const updateVendorOrderStatus = async (
     throw new Error("Only vendors can update customer orders")
   }
 
+  const token = await getAuthToken()
+
   const res = await fetch(
     `${BASE_URL}/orders/${orderId}/vendor-status`,
     {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({
-        vendorId: session.user.id,
         status,
       }),
     }

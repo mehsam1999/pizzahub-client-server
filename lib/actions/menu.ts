@@ -1,4 +1,3 @@
-
 "use server"
 
 import { revalidatePath } from "next/cache"
@@ -7,8 +6,7 @@ import { headers } from "next/headers"
 import { auth } from "@/lib/auth"
 import type { MenuItemForm } from "@/lib/types/menu"
 
-const BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000"
+const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000"
 
 // Create menu item
 export const createMenu = async (data: MenuItemForm) => {
@@ -24,10 +22,7 @@ export const createMenu = async (data: MenuItemForm) => {
     ...data,
     imageUrl: data.imageUrl.trim(),
     images: (data.images ?? [])
-      .filter(
-        (image) =>
-          typeof image === "string" && image.trim() !== ""
-      )
+      .filter((image) => typeof image === "string" && image.trim() !== "")
       .map((image) => image.trim()),
     vendorId: session.user.id,
     vendorName: session.user.name?.trim() || session.user.email,
@@ -49,9 +44,7 @@ export const createMenu = async (data: MenuItemForm) => {
   }
 
   if (!res.ok) {
-    throw new Error(
-      responseData.message || "Failed to create menu item"
-    )
+    throw new Error(responseData.message || "Failed to create menu item")
   }
 
   revalidatePath("/browse-menus")
@@ -61,10 +54,7 @@ export const createMenu = async (data: MenuItemForm) => {
 }
 
 // Update menu item
-export const updateMenu = async (
-  menuId: string,
-  data: MenuItemForm
-) => {
+export const updateMenu = async (menuId: string, data: MenuItemForm) => {
   const session = await auth.api.getSession({
     headers: await headers(),
   })
@@ -77,10 +67,7 @@ export const updateMenu = async (
     ...data,
     imageUrl: data.imageUrl.trim(),
     images: (data.images ?? [])
-      .filter(
-        (image) =>
-          typeof image === "string" && image.trim() !== ""
-      )
+      .filter((image) => typeof image === "string" && image.trim() !== "")
       .map((image) => image.trim()),
     vendorId: session.user.id,
     vendorName: session.user.name?.trim() || session.user.email,

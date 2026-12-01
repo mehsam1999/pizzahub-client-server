@@ -1,5 +1,7 @@
-
 "use server"
+
+import { headers } from "next/headers"
+import { auth } from "@/lib/auth"
 
 type User = {
   role: string
@@ -26,20 +28,44 @@ export async function getAdminOverview() {
       throw new Error("API URL is not configured")
     }
 
+    const requestHeaders = await headers()
+
+    const session = await auth.api.getSession({
+      headers: requestHeaders,
+    })
+
+    if (!session?.user || session.user.role !== "admin") {
+      throw new Error("Only admins can access dashboard overview")
+    }
+
+    const jwtToken = await auth.api.getToken({
+      headers: requestHeaders,
+    })
+
+    if (!jwtToken?.token) {
+      throw new Error("JWT token not found")
+    }
+
+    const authorizationHeaders = {
+      Authorization: `Bearer ${jwtToken.token}`,
+    }
+
     const [usersResponse, menusResponse, transactionsResponse] =
       await Promise.all([
-        fetch(`${API_URL}/users`, { cache: "no-store" }),
-        fetch(`${API_URL}/menus`, { cache: "no-store" }),
+        fetch(`${API_URL}/users`, {
+          headers: authorizationHeaders,
+          cache: "no-store",
+        }),
+        fetch(`${API_URL}/menus`, {
+          cache: "no-store",
+        }),
         fetch(`${API_URL}/payments/transactions`, {
+          headers: authorizationHeaders,
           cache: "no-store",
         }),
       ])
 
-    if (
-      !usersResponse.ok ||
-      !menusResponse.ok ||
-      !transactionsResponse.ok
-    ) {
+    if (!usersResponse.ok || !menusResponse.ok || !transactionsResponse.ok) {
       throw new Error("Failed to fetch dashboard data")
     }
 
@@ -50,19 +76,13 @@ export async function getAdminOverview() {
     const data: AdminOverviewData = {
       totalUsers: users.length,
 
-      totalVendors: users.filter(
-        (user) => user.role === "vendor"
-      ).length,
+      totalVendors: users.filter((user) => user.role === "vendor").length,
 
-      totalCustomers: users.filter(
-        (user) => user.role === "customer"
-      ).length,
+      totalCustomers: users.filter((user) => user.role === "customer").length,
 
       totalMenus: menus.length,
 
-      pendingMenus: menus.filter(
-        (menu) => menu.status === "Pending"
-      ).length,
+      pendingMenus: menus.filter((menu) => menu.status === "Pending").length,
 
       totalTransactions: transactions.length,
     }

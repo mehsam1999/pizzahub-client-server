@@ -1,5 +1,7 @@
-
 "use server"
+
+import { headers } from "next/headers"
+import { auth } from "@/lib/auth"
 
 export type Transaction = {
   _id?: string
@@ -17,9 +19,32 @@ export type Transaction = {
 
 export async function getTransactions() {
   try {
+    const requestHeaders = await headers()
+
+    const session = await auth.api.getSession({
+      headers: requestHeaders,
+    })
+
+    if (!session?.user || session.user.role !== "admin") {
+      throw new Error("Only admins can view transactions")
+    }
+
+    const jwtToken = await auth.api.getToken({
+      headers: requestHeaders,
+    })
+
+    if (!jwtToken?.token) {
+      throw new Error("JWT token not found")
+    }
+
     const response = await fetch(
       `${process.env.NEXT_PUBLIC_API_BASE_URL}/payments/transactions`,
-      { cache: "no-store" }
+      {
+        headers: {
+          Authorization: `Bearer ${jwtToken.token}`,
+        },
+        cache: "no-store",
+      }
     )
 
     if (!response.ok) {

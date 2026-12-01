@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
@@ -11,10 +10,7 @@ import {
   CalendarDays,
 } from "lucide-react"
 
-import {
-  getTransactions,
-  type Transaction,
-} from "@/lib/actions/transactions"
+import { getTransactions, type Transaction } from "@/lib/actions/transactions"
 import { useSession } from "@/lib/auth-client"
 
 const AdminTransactionPage = () => {
@@ -105,9 +101,8 @@ const AdminTransactionPage = () => {
     0
   )
 
-  const totalVendors = new Set(
-    transactions.map((item) => item.vendorEmail)
-  ).size
+  const totalVendors = new Set(transactions.map((item) => item.vendorEmail))
+    .size
 
   // Authentication loading
   if (sessionLoading) {
@@ -165,9 +160,7 @@ const AdminTransactionPage = () => {
         <div className="rounded-xl border border-[#eadfd2] bg-white p-5">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-[#8a7565]">
-                Total Transactions
-              </p>
+              <p className="text-sm text-[#8a7565]">Total Transactions</p>
               <h2 className="mt-2 text-3xl font-bold text-[#3d2010]">
                 {transactions.length}
               </h2>
@@ -181,9 +174,7 @@ const AdminTransactionPage = () => {
         <div className="rounded-xl border border-[#eadfd2] bg-white p-5">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-[#8a7565]">
-                Premium Vendors
-              </p>
+              <p className="text-sm text-[#8a7565]">Premium Vendors</p>
               <h2 className="mt-2 text-3xl font-bold text-[#3d2010]">
                 {totalVendors}
               </h2>
@@ -197,15 +188,10 @@ const AdminTransactionPage = () => {
         <div className="rounded-xl border border-[#eadfd2] bg-white p-5">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-[#8a7565]">
-                Total Revenue
-              </p>
+              <p className="text-sm text-[#8a7565]">Total Revenue</p>
               <h2 className="mt-2 text-3xl font-bold text-[#3d2010]">
                 {transactions.length > 0
-                  ? formatAmount(
-                      totalRevenue,
-                      transactions[0].currency
-                    )
+                  ? formatAmount(totalRevenue, transactions[0].currency)
                   : "$0.00"}
               </h2>
             </div>
@@ -239,7 +225,7 @@ const AdminTransactionPage = () => {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[850px] text-left">
+            <table className="w-full min-w-[750px] text-left">
               <thead className="bg-[#faf5ee] text-sm text-[#765c49]">
                 <tr>
                   <th className="px-5 py-4 font-semibold">Vendor</th>
@@ -247,7 +233,6 @@ const AdminTransactionPage = () => {
                   <th className="px-5 py-4 font-semibold">Amount</th>
                   <th className="px-5 py-4 font-semibold">Payment Status</th>
                   <th className="px-5 py-4 font-semibold">Date</th>
-                  <th className="px-5 py-4 font-semibold">Transaction ID</th>
                 </tr>
               </thead>
 
@@ -273,10 +258,7 @@ const AdminTransactionPage = () => {
                     </td>
 
                     <td className="px-5 py-4 font-semibold text-[#3d2010]">
-                      {formatAmount(
-                        transaction.amount,
-                        transaction.currency
-                      )}
+                      {formatAmount(transaction.amount, transaction.currency)}
                     </td>
 
                     <td className="px-5 py-4">
@@ -291,15 +273,6 @@ const AdminTransactionPage = () => {
                         <CalendarDays size={15} />
                         {formatDate(transaction.transactionDate)}
                       </div>
-                    </td>
-
-                    <td className="px-5 py-4">
-                      <p
-                        className="max-w-[150px] truncate text-xs text-[#8a7565]"
-                        title={transaction.sessionId}
-                      >
-                        {transaction.sessionId}
-                      </p>
                     </td>
                   </tr>
                 ))}

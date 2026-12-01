@@ -88,7 +88,7 @@ export function MenuDetailsView({ menu }: { menu: MenuItem }) {
 
       const result = await proccedItemOrder(orders)
 
-      if (result.insertedId) {
+      if (result.success && result.result?.insertedId) {
         toast.add({
           title: "Order placed",
           description: "Your order has been submitted successfully.",
