@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { toast } from "@/components/ui/toast"
+import ProfileImageUpload from "@/components/shared/ProfileImageUpload"
 
 type SignupRole = Exclude<Role, "admin">
 
@@ -74,6 +75,9 @@ const SignUpPage = () => {
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
 
+  const [imageUrl, setImageUrl] = useState("")
+  const [isImageUploading, setIsImageUploading] = useState(false)
+
   const [values, setValues] = useState({
     name: "",
     email: "",
@@ -128,6 +132,11 @@ const SignUpPage = () => {
       return
     }
 
+    if (isImageUploading) {
+      setError("Please wait until your profile image finishes uploading.")
+      return
+    }
+
     try {
       setIsLoading(true)
 
@@ -135,22 +144,43 @@ const SignUpPage = () => {
         name: values.name,
         email: values.email,
         password: values.password,
+        image: imageUrl || undefined,
         signupRole: values.signupRole,
         callbackURL: "/",
       })
 
       if (signupError) {
         setError(signupError.message || "Unable to create your account.")
+
+        toast.add({
+          title: "Sign up failed",
+          description: signupError.message || "Unable to create your account.",
+          type: "error",
+        })
+
         return
       }
 
       if (data) {
+        toast.add({
+          title: "Account created",
+          description: "Welcome to PizzaHub!",
+          type: "success",
+        })
+
         router.push("/")
         router.refresh()
       }
     } catch (err) {
       console.error("Sign up error:", err)
+
       setError("Something went wrong. Please try again.")
+
+      toast.add({
+        title: "Something went wrong",
+        description: "Unable to create your account. Please try again.",
+        type: "error",
+      })
     } finally {
       setIsLoading(false)
     }
@@ -165,10 +195,23 @@ const SignUpPage = () => {
 
       if (error) {
         setError(error.message || "Google sign-in failed.")
+
+        toast.add({
+          title: "Google sign-in failed",
+          description: error.message || "Please try again.",
+          type: "error",
+        })
       }
     } catch (err) {
       console.error("Google sign-in error:", err)
+
       setError("Unable to sign in with Google. Please try again.")
+
+      toast.add({
+        title: "Google sign-in failed",
+        description: "Unable to sign in with Google. Please try again.",
+        type: "error",
+      })
     }
   }
 
@@ -281,6 +324,13 @@ const SignUpPage = () => {
                 })}
               </div>
             </fieldset>
+
+            {/* Profile Image */}
+            <ProfileImageUpload
+              value={imageUrl}
+              onChange={setImageUrl}
+              onUploadingChange={setIsImageUploading}
+            />
 
             {/* Full Name */}
             <div className="space-y-2">
@@ -416,10 +466,14 @@ const SignUpPage = () => {
             {/* Create Account */}
             <Button
               type="submit"
-              disabled={isLoading}
+              disabled={isLoading || isImageUploading}
               className="h-11 w-full rounded-full bg-[#f6c445] text-sm font-semibold text-[#2a1509] transition-colors hover:bg-[#ffd45e] disabled:cursor-not-allowed disabled:opacity-70"
             >
-              {isLoading ? "Creating account..." : "Create Account"}
+              {isImageUploading
+                ? "Uploading image..."
+                : isLoading
+                  ? "Creating account..."
+                  : "Create Account"}
             </Button>
           </form>
 

@@ -24,7 +24,7 @@ export function MenuDetailsView({ menu }: { menu: MenuItem }) {
   const { data: session } = useSession()
   const user = session?.user
 
-  const canSeeOrderSummary = !user || user.role === "customer"
+  const canSeeOrderSummary = user?.role === "customer"
 
   const isVendorOrAdmin = user?.role === "vendor" || user?.role === "admin"
 
@@ -43,12 +43,7 @@ export function MenuDetailsView({ menu }: { menu: MenuItem }) {
   const price = Number(menu.price) || 0
 
   const handleMenuOrder = async () => {
-    if (!user) {
-      router.push(`/sign-in?redirectTo=/browse-menus/${menu._id}`)
-      return
-    }
-
-    if (user.role !== "customer") {
+    if (user?.role !== "customer") {
       toast.add({
         title: "Order failed",
         description: "Only customers can place orders.",

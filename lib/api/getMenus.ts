@@ -1,9 +1,11 @@
+
 "use server"
 
 import type { MenuItem } from "@/lib/types/menu"
 import { authFetch } from "../core/server"
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000"
+const BASE_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000"
 
 // Get all approved menus
 export const getMenus = async (query = ""): Promise<MenuItem[]> => {
@@ -20,12 +22,14 @@ export const getMenus = async (query = ""): Promise<MenuItem[]> => {
   return res.json()
 }
 
-// Get menu by ID
+// Get menu by ID - Authenticated users only
 export const getMenusById = async (menuId: string): Promise<MenuItem> => {
-  const res = await fetch(`${BASE_URL}/menus/${menuId}`)
+  const res = await authFetch(`${BASE_URL}/menus/${menuId}`)
 
   if (!res.ok) {
-    throw new Error("Failed to fetch menu details")
+    const data = await res.json().catch(() => ({}))
+
+    throw new Error(data.message || "Failed to fetch menu details")
   }
 
   return res.json()

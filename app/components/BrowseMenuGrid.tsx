@@ -6,6 +6,7 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 
 import { getMenuItemVendorName, type MenuItem } from "@/lib/types/menu"
+import { useSession } from "@/lib/auth-client"
 import {
   Pagination,
   PaginationContent,
@@ -123,9 +124,19 @@ export function BrowseMenuGrid({ menus }: { menus: MenuItem[] }) {
 
 function MenuCard({ menu, index }: { menu: MenuItem; index: number }) {
   const router = useRouter()
+  const { data: session, isPending } = useSession()
   const vendorName = getMenuItemVendorName(menu)
 
   const handleViewDetails = () => {
+    if (isPending) return
+
+    if (!session?.user) {
+      router.push(
+        `/sign-in?redirectTo=${encodeURIComponent(`/browse-menus/${menu._id}`)}`
+      )
+      return
+    }
+
     router.push(`/browse-menus/${menu._id}`)
   }
 
@@ -170,7 +181,6 @@ function MenuCard({ menu, index }: { menu: MenuItem; index: number }) {
       {/* Card Content */}
       <div className="flex flex-1 flex-col p-3 sm:p-4">
         {/* Menu Name and Price */}
-        {/* Menu Name and Price */}
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
           <h2 className="min-w-0 font-serif text-sm leading-6 font-bold break-words sm:text-base">
             {menu.name}
@@ -208,7 +218,8 @@ function MenuCard({ menu, index }: { menu: MenuItem; index: number }) {
         <button
           type="button"
           onClick={handleViewDetails}
-          className="mt-auto h-9 w-full rounded-md bg-[#ffcc42] text-[10px] font-semibold text-[#421d0d] transition-colors hover:bg-[#f4bb28]"
+          disabled={isPending}
+          className="mt-auto h-9 w-full rounded-md bg-[#ffcc42] text-[10px] font-semibold text-[#421d0d] transition-colors hover:bg-[#f4bb28] disabled:cursor-wait disabled:opacity-70"
         >
           View Details →
         </button>

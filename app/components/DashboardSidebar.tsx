@@ -96,7 +96,7 @@ const menuItemsByRole = {
     {
       id: "vendor-profile-settings",
       name: "Profile Settings",
-      url: "/dashboard/vendor/settings",
+      url: "/dashboard/vendor/profile-settings",
       icon: Settings2,
     },
   ],
@@ -116,7 +116,7 @@ const menuItemsByRole = {
     {
       id: "customer-profile-settings",
       name: "Profile Settings",
-      url: "/dashboard/customer/settings",
+      url: "/dashboard/customer/profile-settings",
       icon: Settings2,
     },
   ],

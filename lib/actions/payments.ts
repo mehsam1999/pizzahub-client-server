@@ -1,3 +1,4 @@
+
 "use server"
 
 import { headers } from "next/headers"
@@ -74,6 +75,7 @@ export const getSubscriptionStatus = async () => {
   }
 
   const response = await fetch(`${BASE_URL}/users/subscription/status`, {
+    method: "GET",
     headers: {
       Authorization: `Bearer ${jwtToken.token}`,
     },

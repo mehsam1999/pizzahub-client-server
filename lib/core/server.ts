@@ -26,13 +26,16 @@ export const getToken = async () => {
   return jwtToken?.token
 }
 
-export const authFetch = async (api: string) => {
+export const authFetch = async (api: string, options: RequestInit = {}) => {
   const token = await getToken()
 
   const res = await fetch(api, {
+    ...options,
     headers: {
+      ...options.headers,
       authorization: `Bearer ${token}`,
     },
+    cache: "no-store",
   })
 
   return res

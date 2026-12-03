@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import {
@@ -28,14 +28,55 @@ import {
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false)
+
   const { data: session, refetch } = useSession()
   const pathname = usePathname()
   const router = useRouter()
 
   const user = session?.user
+
   const userRole = (user as typeof user & { role?: string })?.role || "customer"
 
+  // Store profile updates received from Profile Settings
+  const [updatedProfile, setUpdatedProfile] = useState<{
+    name: string
+    image: string
+  } | null>(null)
+
+  // Use updated profile data first, otherwise use session data
+  const profileName = updatedProfile?.name ?? user?.name ?? ""
+  const profileImage = updatedProfile?.image ?? user?.image ?? ""
+
+  // Listen for profile updates from Profile Settings
+  useEffect(() => {
+    const handleProfileUpdate = (event: Event) => {
+      const customEvent = event as CustomEvent<{
+        name: string
+        image: string
+      }>
+
+      setUpdatedProfile({
+        name: customEvent.detail.name,
+        image: customEvent.detail.image,
+      })
+    }
+
+    window.addEventListener("pizzahub:profile-updated", handleProfileUpdate)
+
+    return () => {
+      window.removeEventListener(
+        "pizzahub:profile-updated",
+        handleProfileUpdate
+      )
+    }
+  }, [])
+
   const dashboardHref = `/dashboard/${userRole}`
+
+  const profileSettingsHref =
+    userRole === "customer" || userRole === "vendor"
+      ? `/dashboard/${userRole}/profile-settings`
+      : "/unauthorized"
 
   const links = [
     { label: "Home", href: "/" },
@@ -51,6 +92,7 @@ const Navbar = () => {
     const { error } = await authClient.signOut()
 
     if (!error) {
+      setUpdatedProfile(null)
       await refetch()
       setIsOpen(false)
       router.replace("/")
@@ -61,12 +103,20 @@ const Navbar = () => {
   const userDropdown = (
     <DropdownMenu>
       <DropdownMenuTrigger className="flex items-center gap-2 rounded-full p-1.5 transition-colors hover:bg-[#2f1a0d]/6 focus-visible:ring-2 focus-visible:ring-[#f6c445]/50 focus-visible:outline-none">
-        <span className="flex size-10 items-center justify-center rounded-full bg-[#f6e5d2] font-semibold text-[#421d0d]">
-          {user?.name?.charAt(0).toUpperCase() || "U"}
+        <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#f6e5d2] font-semibold text-[#421d0d]">
+          {profileImage ? (
+            <img
+              src={profileImage}
+              alt={`${profileName || "User"} profile`}
+              className="size-full object-cover"
+            />
+          ) : (
+            profileName?.charAt(0).toUpperCase() || "U"
+          )}
         </span>
 
         <span className="max-w-28 truncate text-sm font-semibold text-[#2a1509]">
-          {user?.name}
+          {profileName}
         </span>
 
         <ChevronDown className="size-4 text-[#3a2416]" />
@@ -78,7 +128,7 @@ const Navbar = () => {
       >
         <DropdownMenuGroup>
           <DropdownMenuLabel className="px-3 py-3 font-normal">
-            <p className="text-base font-bold text-[#2a1509]">{user?.name}</p>
+            <p className="text-base font-bold text-[#2a1509]">{profileName}</p>
 
             <p className="mt-1 truncate text-sm text-[#8a7565]">
               {user?.email} · {userRole}
@@ -90,7 +140,7 @@ const Navbar = () => {
           <DropdownMenuItem>
             <Link
               href={dashboardHref}
-              className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2"
+              className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2"
             >
               <LayoutDashboard className="size-4" />
               Dashboard
@@ -99,8 +149,8 @@ const Navbar = () => {
 
           <DropdownMenuItem>
             <Link
-              href="/profile"
-              className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2"
+              href={profileSettingsHref}
+              className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2"
             >
               <UserRound className="size-4" />
               Profile settings

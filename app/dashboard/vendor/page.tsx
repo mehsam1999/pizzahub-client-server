@@ -14,6 +14,7 @@ import { Card } from "@/components/ui/card"
 import { useSession } from "@/lib/auth-client"
 import { getMenus } from "@/lib/api/getMenus"
 import { getVendorOrders, type Order } from "@/lib/actions/orders"
+import { getSubscriptionStatus } from "@/lib/actions/payments"
 import type { MenuItem } from "@/lib/types/menu"
 
 export default function VendorDashboardPage() {
@@ -25,17 +26,16 @@ export default function VendorDashboardPage() {
 
   useEffect(() => {
     if (!vendorId) return
+
     let active = true
 
     Promise.allSettled([
       getMenus(),
       getVendorOrders(),
-      fetch("/api/subscription/status", { cache: "no-store" }).then((res) => {
-        if (!res.ok) throw new Error("Failed to load subscription")
-        return res.json() as Promise<{ premium?: boolean }>
-      }),
+      getSubscriptionStatus(),
     ]).then(([menuResult, orderResult, subscriptionResult]) => {
       if (!active) return
+
       if (menuResult.status === "fulfilled") {
         setMenus(
           menuResult.value.filter(
@@ -45,12 +45,20 @@ export default function VendorDashboardPage() {
       } else {
         console.error("Failed to load vendor menu items:", menuResult.reason)
       }
-      if (orderResult.status === "fulfilled") setOrders(orderResult.value)
-      else console.error("Failed to load vendor orders:", orderResult.reason)
+
+      if (orderResult.status === "fulfilled") {
+        setOrders(orderResult.value)
+      } else {
+        console.error("Failed to load vendor orders:", orderResult.reason)
+      }
+
       if (subscriptionResult.status === "fulfilled") {
         setPremium(subscriptionResult.value.premium === true)
       } else {
-        console.error("Failed to load subscription status:", subscriptionResult.reason)
+        console.error(
+          "Failed to load subscription status:",
+          subscriptionResult.reason
+        )
       }
     })
 
@@ -108,10 +116,16 @@ export default function VendorDashboardPage() {
 
         <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
           {stats.map(({ label, value, icon: Icon, detail, href }) => (
-            <Link href={href} key={label} className="rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b6b4e]">
+            <Link
+              href={href}
+              key={label}
+              className="rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b6b4e]"
+            >
               <Card className="h-full rounded-xl border border-[#ead9cc] bg-white p-4 shadow-sm transition-shadow duration-200 hover:shadow-md sm:p-5">
                 <div className="flex items-center justify-between">
-                  <p className="min-w-0 break-words text-xs font-semibold text-[#806d60]">{label}</p>
+                  <p className="min-w-0 text-xs font-semibold break-words text-[#806d60]">
+                    {label}
+                  </p>
                   <span className="rounded-lg bg-[#fff1e5] p-2 text-[#a66a3f]">
                     <Icon className="size-4" aria-hidden="true" />
                   </span>
@@ -124,10 +138,15 @@ export default function VendorDashboardPage() {
             </Link>
           ))}
 
-          <Link href="/dashboard/vendor/subscription" className="rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b6b4e]">
+          <Link
+            href="/dashboard/vendor/subscription"
+            className="rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9b6b4e]"
+          >
             <Card className="h-full rounded-xl border border-[#ead9cc] bg-white p-4 shadow-sm transition-shadow duration-200 hover:shadow-md sm:p-5">
               <div className="flex items-center justify-between">
-                <p className="min-w-0 break-words text-xs font-semibold text-[#806d60]">Current Subscription Plan</p>
+                <p className="min-w-0 text-xs font-semibold break-words text-[#806d60]">
+                  Current Subscription Plan
+                </p>
                 <span className="rounded-lg bg-[#fff1e5] p-2 text-[#a66a3f]">
                   <Crown className="size-4" aria-hidden="true" />
                 </span>
@@ -136,7 +155,9 @@ export default function VendorDashboardPage() {
                 {premium === null ? "—" : premium ? "Premium" : "Free"}
               </p>
               <p className="mt-1 text-xs text-[#9b8c81]">
-                {premium === null ? "Checking your plan" : "Manage your subscription"}
+                {premium === null
+                  ? "Checking your plan"
+                  : "Manage your subscription"}
               </p>
             </Card>
           </Link>
