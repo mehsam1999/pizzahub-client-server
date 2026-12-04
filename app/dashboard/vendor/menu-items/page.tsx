@@ -61,7 +61,7 @@ export default function MyMenuItemsPage() {
       )
     })
 
-    getVendorMenuCount(user.id)
+    getVendorMenuCount()
       .then(setMenuCount)
       .catch((error) => {
         console.error("Failed to fetch menu count:", error)

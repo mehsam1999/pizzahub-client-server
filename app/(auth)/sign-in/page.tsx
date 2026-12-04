@@ -1,8 +1,8 @@
 "use client"
 
+import { Suspense, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useState } from "react"
 import { Check, Eye, EyeOff } from "lucide-react"
 
 import { cn } from "@/lib/utils"
@@ -42,15 +42,24 @@ function GoogleIcon({ className }: { className?: string }) {
 const googleButtonClass =
   "flex h-11 w-full items-center justify-center gap-2.5 rounded-full border border-[#e2d2bf] bg-white text-sm font-semibold text-[#3d2010] transition-colors hover:bg-[#fdfaf6] focus-visible:ring-2 focus-visible:ring-[#f6c445]/60 focus-visible:outline-none"
 
-const SignInPage = () => {
+// Sign In Form
+function SignInForm() {
   const searchParams = useSearchParams()
-  const redirectTo = searchParams.get("redirectTo")
   const pathname = usePathname()
   const router = useRouter()
+
+  // Allow only internal redirect paths
+  const requestedRedirect = searchParams.get("redirectTo")
+
+  const redirectTo =
+    requestedRedirect?.startsWith("/") && !requestedRedirect.startsWith("//")
+      ? requestedRedirect
+      : "/"
 
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false)
 
   // Form values
   const [values, setValues] = useState({
@@ -59,8 +68,9 @@ const SignInPage = () => {
     remember: true,
   })
 
-  // setField function
-  const setField = (field: keyof typeof values) =>
+  // Handle input changes
+  const setField =
+    (field: keyof typeof values) =>
     (event: React.ChangeEvent<HTMLInputElement>) => {
       if (field === "remember") {
         setValues((prev) => ({
@@ -75,12 +85,11 @@ const SignInPage = () => {
       }
     }
 
-  // Form submission
+  // Email and password sign in
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setError(null)
 
-    // Password minimum length validation
     if (values.password.length < 6) {
       setError("Password must be at least 6 characters.")
       return
@@ -93,7 +102,7 @@ const SignInPage = () => {
         email: values.email,
         password: values.password,
         rememberMe: values.remember,
-        callbackURL: redirectTo ??"/",
+        callbackURL: redirectTo,
       })
 
       if (error) {
@@ -102,7 +111,7 @@ const SignInPage = () => {
       }
 
       if (data) {
-        router.push("/")
+        router.replace(redirectTo)
         router.refresh()
       }
     } catch (err) {
@@ -112,17 +121,28 @@ const SignInPage = () => {
       setIsLoading(false)
     }
   }
+
+  // Google sign in
   const handleGoogleSignup = async () => {
-    const data = await authClient.signIn.social({
-      provider: "google",
-    });
-  };
+    try {
+      setError(null)
+      setIsGoogleLoading(true)
+
+      await authClient.signIn.social({
+        provider: "google",
+        callbackURL: redirectTo,
+      })
+    } catch (err) {
+      console.error("Google sign in error:", err)
+      setError("Unable to sign in with Google. Please try again.")
+      setIsGoogleLoading(false)
+    }
+  }
 
   return (
     <section className="bg-gradient-to-b from-[#fdf6ec] via-[#fdf9f4] to-[#fbeee4] px-3 py-7 sm:px-6 sm:py-16 lg:py-20">
       <div className="mx-auto w-full max-w-md">
         <div className="rounded-2xl bg-white px-4 py-6 shadow-[0_28px_60px_-40px_rgba(61,32,16,0.5)] ring-1 ring-[#3d2010]/8 min-[380px]:px-6 sm:rounded-3xl sm:px-8 sm:py-9">
-
           <Link
             href="/"
             className="block text-center font-serif text-xl font-bold tracking-tight text-[#3d2010] transition-opacity hover:opacity-80"
@@ -160,6 +180,7 @@ const SignInPage = () => {
             <h1 className="font-serif text-2xl leading-tight font-bold text-[#3d2010] sm:text-[1.75rem]">
               Welcome back
             </h1>
+
             <p className="mx-auto mt-2 max-w-sm text-[13px] leading-relaxed text-[#6b5a4e] sm:text-sm">
               Sign in to track orders, save favorites, and reorder your go-to
               pizza in seconds.
@@ -167,12 +188,12 @@ const SignInPage = () => {
           </div>
 
           <form onSubmit={handleSubmit} className="mt-7 space-y-5">
-
             {/* Email */}
             <div className="space-y-2">
               <Label htmlFor="sign-in-email" className="text-[#3d2010]">
                 Email address
               </Label>
+
               <Input
                 id="sign-in-email"
                 name="email"
@@ -192,6 +213,7 @@ const SignInPage = () => {
                 <Label htmlFor="sign-in-password" className="text-[#3d2010]">
                   Password
                 </Label>
+
                 <button
                   type="button"
                   className="text-[12px] font-semibold text-[#a2743a] transition-colors hover:text-[#7d5524] focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-[#f6c445]/60 focus-visible:outline-none"
@@ -257,7 +279,7 @@ const SignInPage = () => {
             {/* Sign In Button */}
             <Button
               type="submit"
-              disabled={isLoading}
+              disabled={isLoading || isGoogleLoading}
               className="h-11 w-full rounded-full bg-[#f6c445] text-sm font-semibold text-[#2a1509] transition-colors hover:bg-[#ffd45e] disabled:cursor-not-allowed disabled:opacity-70"
             >
               {isLoading ? "Signing in..." : "Sign In"}
@@ -267,9 +289,11 @@ const SignInPage = () => {
           {/* OR separator */}
           <div className="my-6 flex items-center gap-3" aria-hidden>
             <span className="h-px flex-1 bg-[#eadfd2]" />
+
             <span className="text-[11px] font-semibold tracking-[0.12em] text-[#a8907c] uppercase">
               or
             </span>
+
             <span className="h-px flex-1 bg-[#eadfd2]" />
           </div>
 
@@ -277,10 +301,13 @@ const SignInPage = () => {
           <button
             type="button"
             onClick={handleGoogleSignup}
-            className={googleButtonClass}
+            disabled={isLoading || isGoogleLoading}
+            className={`${googleButtonClass} disabled:cursor-not-allowed disabled:opacity-70`}
           >
             <GoogleIcon className="size-[18px]" />
-            Continue with Google
+            {isGoogleLoading
+              ? "Connecting to Google..."
+              : "Continue with Google"}
           </button>
 
           <p className="mt-6 text-center text-[13px] text-[#6b5a4e]">
@@ -302,4 +329,19 @@ const SignInPage = () => {
   )
 }
 
-export default SignInPage
+// Main page with Suspense boundary
+export default function SignInPage() {
+  return (
+    <Suspense
+      fallback={
+        <section className="flex min-h-screen items-center justify-center bg-gradient-to-b from-[#fdf6ec] to-[#fbeee4]">
+          <p className="text-sm font-medium text-[#6b5a4e]">
+            Loading sign in page...
+          </p>
+        </section>
+      }
+    >
+      <SignInForm />
+    </Suspense>
+  )
+}
